@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Farmer Search</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            height: 100vh;
+            margin: 0;
+            padding-top: 100px;
+        }
+
+        .search-container {
+            width: 350px;
+            position: relative;
+        }
+
+        #farmer-search {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            outline: none;
+            font-size: 14px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        #farmer-search:focus {
+            border-color: #007bff;
+            box-shadow: 0 3px 8px rgba(0,123,255,0.2);
+        }
+
+        #suggestions {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            position: absolute;
+            width: 100%;
+            top: 45px;
+            left: 0;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        #suggestions li {
+            padding: 10px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        #suggestions li:hover {
+            background: #007bff;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="search-container">
+    <form method="post">
+        {% csrf_token %}
+        <input type="farmer_name" name='data' id="farmer-search" placeholder="🔍 Search Farmer..." autocomplete="off">
+    <ul id="suggestions"></ul>
+    <br>
+    <button type="submit" name='submit'>Submit</button>
+    </form>
+</div>
+
+<script>
+$(document).ready(function(){
+    $("#farmer-search").keyup(function(){
+        let query = $(this).val();
+        if(query.length > 1){
+            $.ajax({
+                url: "{% url 'farmer_autocomplete' %}",
+                data: { q: query },
+                success: function(data){
+                    let suggestions = "";
+                    data.forEach(item => {
+                        suggestions += `<li class="dropdown-item" data-id="${item.id}">${item.text}</li>`;
+                    });
+                    $("#suggestions").html(suggestions).show();
+                }
+            });
+        } else {
+            $("#suggestions").hide();
+        }
+    });
+
+    // When user clicks suggestion
+    $(document).on("click", ".dropdown-item", function(){
+        let name = $(this).text();
+        $("#farmer-search").val(name);
+        $("#suggestions").hide();
+    });
+
+    // Hide if clicked outside
+    $(document).click(function(e){
+        if(!$(e.target).closest('.search-container').length){
+            $("#suggestions").hide();
+        }
+    });
+});
+</script>
+
+</body>
+</html>
